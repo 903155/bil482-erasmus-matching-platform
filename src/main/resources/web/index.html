@@ -54,15 +54,43 @@
   .status.PENDING { color: var(--warn); } .status.CONFIRMED { color: var(--ok); } .status.REJECTED { color: var(--muted); }
   #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: 1; }
-  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  nav.tabs { display: flex; gap: 4px; background: #f1f0f6; padding: 3px; border-radius: 9px; }
+  nav.tabs button { border: 0; background: transparent; padding: 6px 12px; border-radius: 7px; cursor: pointer; color: var(--muted); font-weight: 600; }
+  nav.tabs button.active { background: #fff; color: var(--accent); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .view[hidden] { display: none; }
+  main.regview { grid-template-columns: 340px 1fr; max-width: 1100px; }
+  .regview input[type=text], .regview input[type=password], .regview input[type=email], .regview textarea, .regview select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; }
+  .regview textarea { min-height: 70px; resize: vertical; }
+  .field { margin-bottom: 10px; }
+  .field > label, .field > .lbl { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .field .err { display: none; color: #b42318; font-size: 12px; margin-top: 3px; }
+  .field.invalid input, .field.invalid textarea, .field.invalid select { border-color: #b42318; background: #fff6f5; }
+  .field.invalid .err { display: block; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .seg { display: flex; gap: 4px; margin-bottom: 12px; }
+  .seg button { flex: 1; padding: 6px; border: 1px solid var(--line); border-radius: 7px; background: #fff; cursor: pointer; }
+  .seg button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .lrow { display: grid; grid-template-columns: 1fr 90px 28px; gap: 6px; margin-bottom: 6px; }
+  .checks { display: flex; gap: 14px; flex-wrap: wrap; }
+  .checks label { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+  .identity { padding: 10px 12px; border-radius: 8px; background: var(--ok-soft); color: var(--ok); margin-bottom: 12px; }
+  .form-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .hint { font-size: 12px; color: var(--muted); background: #f8f7fc; border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 12px; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  fieldset:disabled { opacity: .55; }
+  @media (max-width: 1000px) { main, main.regview { grid-template-columns: 1fr; } .grid2 { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <header>
   <div>
-    <h1 data-i18n="title">Find a Match</h1>
-    <div class="uc">UC2 · Erasmus &amp; Local Student Matching Platform</div>
+    <h1 data-i18n="appName">Erasmus &amp; Local Matching</h1>
+    <div class="uc">Sangre y Oro · BIL 482</div>
   </div>
+  <nav class="tabs">
+    <button data-view="register" data-i18n="tabRegister">Register / Profile</button>
+    <button data-view="match" class="active" data-i18n="title">Find a Match</button>
+  </nav>
   <div class="spacer"></div>
   <label class="inline"><span data-i18n="loggedAs">Logged in as</span>
     <select id="student"></select></label>
@@ -70,7 +98,7 @@
     <select id="lang"><option value="en">English</option><option value="es">Español</option><option value="tr">Türkçe</option></select></label>
 </header>
 
-<main>
+<main id="view-match" class="view">
   <aside class="panel">
     <h2 data-i18n="criterion">Matching criterion</h2>
     <div class="criteria" id="criteria"></div>
@@ -102,6 +130,71 @@
     <div id="sent"></div>
   </aside>
 </main>
+
+<!-- UC1 Register & Create Profile -->
+<main id="view-register" class="view regview" hidden>
+  <section class="panel">
+    <h2 data-i18n="step1">1. Verify your identity</h2>
+    <div class="seg" id="method">
+      <button data-m="eduroam" class="active">eduroam</button>
+      <button data-m="code" data-i18n="viaCode">Invitation code</button>
+    </div>
+    <div id="m-eduroam">
+      <div class="field" data-field="username"><label data-i18n="username">eduroam username</label><input type="text" id="r-username" autocomplete="username" placeholder="name@university.eu"><small class="err"></small></div>
+      <div class="field" data-field="password"><label data-i18n="password">Password</label><input type="password" id="r-password" autocomplete="current-password"><small class="err"></small></div>
+      <button class="primary" id="r-verify" data-i18n="verify">Verify</button>
+    </div>
+    <div id="m-code" hidden>
+      <div class="field" data-field="code"><label data-i18n="viaCode">Invitation code</label><input type="text" id="r-code" placeholder="WELCOME-2026"><small class="err"></small></div>
+      <div class="field" data-field="name"><label data-i18n="fullName">Full name</label><input type="text" id="r-name" autocomplete="name"><small class="err"></small></div>
+      <div class="field" data-field="email"><label data-i18n="email">E-mail</label><input type="email" id="r-email" autocomplete="email"><small class="err"></small></div>
+      <div class="field" data-field="password"><label data-i18n="newPassword">Password (min. 8 characters)</label><input type="password" id="r-newpass" autocomplete="new-password"><small class="err"></small></div>
+      <button class="primary" id="r-verify-code" data-i18n="verify">Verify</button>
+    </div>
+    <div id="r-msg1"></div>
+    <div class="hint" data-i18n="demoHint">Demo: lucia.martin@unizar.es / erasmus2026 · tom.becker@tum.de / erasmus2026 · deniz.aydin / tobb2026 · selin.koc / tobb2026 · codes WELCOME-2026, BUDDY-4821</div>
+    <div class="form-actions"><button class="ghost" id="r-edit" data-i18n="editMine">Edit my profile</button><button class="ghost" id="r-reset" data-i18n="newReg">New registration</button></div>
+  </section>
+
+  <section class="panel">
+    <h2 id="r-step2" data-i18n="step2">2. Your profile</h2>
+    <div id="r-identity"></div>
+    <div id="r-msg2"></div>
+    <fieldset id="r-form" disabled>
+      <div class="field" data-field="type"><span class="lbl" data-i18n="studentType">Student type</span>
+        <div class="checks"><label><input type="radio" name="r-type" value="ERASMUS" checked> <span data-i18n="erasmus">Erasmus</span></label>
+          <label><input type="radio" name="r-type" value="LOCAL"> <span data-i18n="local">Local</span></label></div><small class="err"></small></div>
+      <div class="grid2">
+        <div class="field" data-field="department"><label data-i18n="fDepartment">Department</label><input type="text" id="r-department" list="r-departments"><datalist id="r-departments"></datalist><small class="err"></small></div>
+        <div class="field" data-field="hostUniversity"><label data-i18n="hostUniversity">Host university</label><input type="text" id="r-hostUniversity" placeholder="TOBB ETÜ"><small class="err"></small></div>
+        <div class="field erasmus-only" data-field="homeUniversity"><label data-i18n="homeUniversity">Home university</label><input type="text" id="r-homeUniversity"><small class="err"></small></div>
+        <div class="field erasmus-only" data-field="exchangePeriod"><label data-i18n="exchangePeriod">Exchange period</label><input type="text" id="r-exchangePeriod" placeholder="Fall 2026"><small class="err"></small></div>
+      </div>
+      <div class="field" data-field="speaks"><label data-i18n="speaks">Native language(s)</label><input type="text" id="r-speaks" list="r-languages" placeholder="spanish, english"><small class="err"></small></div>
+      <div class="field" data-field="learns"><span class="lbl" data-i18n="learnsLabel">Languages to practise</span>
+        <div id="r-learns"></div><button type="button" class="ghost" id="r-addlang" data-i18n="addLanguage">+ Add language</button><small class="err"></small></div>
+      <datalist id="r-languages"></datalist>
+      <div class="grid2">
+        <div class="field" data-field="hobbies"><label data-i18n="hobbies">Hobbies</label><input type="text" id="r-hobbies" placeholder="photography, cooking"><small class="err"></small></div>
+        <div class="field" data-field="sports"><label data-i18n="sports">Sports</label><input type="text" id="r-sports" placeholder="football, running"><small class="err"></small></div>
+      </div>
+      <div class="field" data-field="availability"><span class="lbl" data-i18n="fAvailability">Availability</span>
+        <div class="checks"><label><input type="checkbox" name="r-av" value="mornings"> <span data-i18n="mornings">Mornings</span></label>
+          <label><input type="checkbox" name="r-av" value="weekday-evenings"> <span data-i18n="weekdayEvenings">Weekday evenings</span></label>
+          <label><input type="checkbox" name="r-av" value="weekends"> <span data-i18n="weekends">Weekends</span></label></div><small class="err"></small></div>
+      <div class="grid2">
+        <div class="field" data-field="descriptionLanguage"><label data-i18n="descLang">Description language</label>
+          <select id="r-descriptionLanguage"><option value="en">English</option><option value="es">Español</option><option value="tr">Türkçe</option></select><small class="err"></small></div>
+        <div class="field"><span class="lbl">&nbsp;</span><label class="inline" style="color:var(--ink)"><input type="checkbox" id="r-matching" checked> <span data-i18n="matchingOn">Show my profile in matching</span></label></div>
+      </div>
+      <div class="field" data-field="description"><label data-i18n="description">Short description</label><textarea id="r-description" maxlength="500"></textarea><small class="err"></small></div>
+      <div class="form-actions">
+        <button type="button" class="primary" id="r-submit" data-i18n="create">Create account</button>
+        <button type="button" class="ghost" id="r-draft" data-i18n="saveDraft">Save draft</button>
+      </div>
+    </fieldset>
+  </section>
+</main>
 <div id="toast"></div>
 
 <script>
@@ -111,19 +204,46 @@ const I18N = {
         search: "Find matches", results: "Compatible students", notifications: "Notifications", received: "Requests received", sent: "Requests sent",
         send: "Send match request", pending: "Request pending", translate: "Translate", accept: "Accept", reject: "Reject",
         none: "Nothing yet.", found: n => n + " found", requestSent: "Match request sent", accepted: "Match confirmed!", rejected: "Request rejected",
-        LANGUAGE_EXCHANGE: "Language Exchange", HOBBIES: "Hobbies", SPORTS: "Sports", contact: "Contact", PENDING: "Pending", CONFIRMED: "Matched", REJECTED: "Not accepted" },
+        LANGUAGE_EXCHANGE: "Language Exchange", HOBBIES: "Hobbies", SPORTS: "Sports", contact: "Contact", PENDING: "Pending", CONFIRMED: "Matched", REJECTED: "Not accepted",
+        appName: "Erasmus & Local Matching", tabRegister: "Register / Profile", step1: "1. Verify your identity", step2: "2. Your profile", viaCode: "Invitation code",
+        username: "eduroam username", password: "Password", verify: "Verify", fullName: "Full name", email: "E-mail", newPassword: "Password (min. 8 characters)",
+        demoHint: "Demo: lucia.martin@unizar.es / erasmus2026 · tom.becker@tum.de / erasmus2026 · deniz.aydin / tobb2026 · selin.koc / tobb2026 · codes WELCOME-2026, BUDDY-4821",
+        editMine: "Edit my profile", newReg: "New registration", studentType: "Student type", erasmus: "Erasmus", local: "Local", hostUniversity: "Host university",
+        homeUniversity: "Home university", exchangePeriod: "Exchange period", speaks: "Native language(s)", learnsLabel: "Languages to practise", addLanguage: "+ Add language",
+        hobbies: "Hobbies", sports: "Sports", mornings: "Mornings", weekdayEvenings: "Weekday evenings", weekends: "Weekends", descLang: "Description language",
+        matchingOn: "Show my profile in matching", description: "Short description", create: "Create account", saveDraft: "Save draft", saveProfile: "Save profile",
+        verifiedAs: "Verified", editing: "Editing the profile of", registered: "Welcome! Your account is ready.", draftSaved: "Draft saved – complete it later to be matched.",
+        profileSaved: "Profile saved", useCode: "Register with an invitation code", loginAs: "Log in as this student", verifyFirst: "Verify your identity first to fill in your profile.", fixFields: "Please correct the highlighted fields." },
   es: { title: "Buscar un match", loggedAs: "Sesión de", language: "Idioma", criterion: "Criterio de emparejamiento", filters: "Filtros",
         fLanguage: "Idioma", fType: "Tipo de estudiante", fTypeDefault: "Tipo opuesto (por defecto)", fDepartment: "Departamento", fAvailability: "Disponibilidad",
         search: "Buscar", results: "Estudiantes compatibles", notifications: "Notificaciones", received: "Solicitudes recibidas", sent: "Solicitudes enviadas",
         send: "Enviar solicitud", pending: "Solicitud pendiente", translate: "Traducir", accept: "Aceptar", reject: "Rechazar",
         none: "Nada todavía.", found: n => n + " encontrados", requestSent: "Solicitud enviada", accepted: "¡Match confirmado!", rejected: "Solicitud rechazada",
-        LANGUAGE_EXCHANGE: "Intercambio de idiomas", HOBBIES: "Aficiones", SPORTS: "Deportes", contact: "Contacto", PENDING: "Pendiente", CONFIRMED: "Match confirmado", REJECTED: "No aceptada" },
+        LANGUAGE_EXCHANGE: "Intercambio de idiomas", HOBBIES: "Aficiones", SPORTS: "Deportes", contact: "Contacto", PENDING: "Pendiente", CONFIRMED: "Match confirmado", REJECTED: "No aceptada",
+        appName: "Emparejamiento Erasmus y locales", tabRegister: "Registro / Perfil", step1: "1. Verifica tu identidad", step2: "2. Tu perfil", viaCode: "Código de invitación",
+        username: "Usuario de eduroam", password: "Contraseña", verify: "Verificar", fullName: "Nombre completo", email: "Correo electrónico", newPassword: "Contraseña (mín. 8 caracteres)",
+        demoHint: "Demo: lucia.martin@unizar.es / erasmus2026 · tom.becker@tum.de / erasmus2026 · deniz.aydin / tobb2026 · selin.koc / tobb2026 · códigos WELCOME-2026, BUDDY-4821",
+        editMine: "Editar mi perfil", newReg: "Nuevo registro", studentType: "Tipo de estudiante", erasmus: "Erasmus", local: "Local", hostUniversity: "Universidad de acogida",
+        homeUniversity: "Universidad de origen", exchangePeriod: "Periodo de intercambio", speaks: "Idioma(s) nativo(s)", learnsLabel: "Idiomas que quieres practicar", addLanguage: "+ Añadir idioma",
+        hobbies: "Aficiones", sports: "Deportes", mornings: "Mañanas", weekdayEvenings: "Tardes entre semana", weekends: "Fines de semana", descLang: "Idioma de la descripción",
+        matchingOn: "Mostrar mi perfil en el emparejamiento", description: "Descripción breve", create: "Crear cuenta", saveDraft: "Guardar borrador", saveProfile: "Guardar perfil",
+        verifiedAs: "Verificado", editing: "Editando el perfil de", registered: "¡Bienvenido! Tu cuenta está lista.", draftSaved: "Borrador guardado: complétalo más tarde para poder emparejarte.",
+        profileSaved: "Perfil guardado", useCode: "Registrarme con código de invitación", loginAs: "Entrar como este estudiante", verifyFirst: "Primero verifica tu identidad para rellenar tu perfil.", fixFields: "Corrige los campos marcados." },
   tr: { title: "Eşleşme Bul", loggedAs: "Oturum", language: "Dil", criterion: "Eşleşme ölçütü", filters: "Filtreler",
         fLanguage: "Dil", fType: "Öğrenci türü", fTypeDefault: "Karşı tür (varsayılan)", fDepartment: "Bölüm", fAvailability: "Uygunluk",
         search: "Eşleşme bul", results: "Uyumlu öğrenciler", notifications: "Bildirimler", received: "Gelen istekler", sent: "Gönderilen istekler",
         send: "Eşleşme isteği gönder", pending: "İstek beklemede", translate: "Çevir", accept: "Kabul et", reject: "Reddet",
         none: "Henüz bir şey yok.", found: n => n + " öğrenci", requestSent: "Eşleşme isteği gönderildi", accepted: "Eşleşme onaylandı!", rejected: "İstek reddedildi",
-        LANGUAGE_EXCHANGE: "Dil Değişimi", HOBBIES: "Hobiler", SPORTS: "Spor", contact: "İletişim", PENDING: "Beklemede", CONFIRMED: "Eşleşti", REJECTED: "Kabul edilmedi" }
+        LANGUAGE_EXCHANGE: "Dil Değişimi", HOBBIES: "Hobiler", SPORTS: "Spor", contact: "İletişim", PENDING: "Beklemede", CONFIRMED: "Eşleşti", REJECTED: "Kabul edilmedi",
+        appName: "Erasmus ve Yerel Eşleştirme", tabRegister: "Kayıt / Profil", step1: "1. Kimliğini doğrula", step2: "2. Profilin", viaCode: "Davet kodu",
+        username: "eduroam kullanıcı adı", password: "Şifre", verify: "Doğrula", fullName: "Ad soyad", email: "E-posta", newPassword: "Şifre (en az 8 karakter)",
+        demoHint: "Demo: lucia.martin@unizar.es / erasmus2026 · tom.becker@tum.de / erasmus2026 · deniz.aydin / tobb2026 · selin.koc / tobb2026 · kodlar WELCOME-2026, BUDDY-4821",
+        editMine: "Profilimi düzenle", newReg: "Yeni kayıt", studentType: "Öğrenci türü", erasmus: "Erasmus", local: "Yerel", hostUniversity: "Misafir olunan üniversite",
+        homeUniversity: "Kendi üniversitesi", exchangePeriod: "Değişim dönemi", speaks: "Ana dil(ler)", learnsLabel: "Pratik yapmak istediğin diller", addLanguage: "+ Dil ekle",
+        hobbies: "Hobiler", sports: "Sporlar", mornings: "Sabahlar", weekdayEvenings: "Hafta içi akşamlar", weekends: "Hafta sonları", descLang: "Açıklama dili",
+        matchingOn: "Profilimi eşleştirmede göster", description: "Kısa açıklama", create: "Hesap oluştur", saveDraft: "Taslak kaydet", saveProfile: "Profili kaydet",
+        verifiedAs: "Doğrulandı", editing: "Düzenlenen profil", registered: "Hoş geldin! Hesabın hazır.", draftSaved: "Taslak kaydedildi – eşleşmek için daha sonra tamamla.",
+        profileSaved: "Profil kaydedildi", useCode: "Davet koduyla kayıt ol", loginAs: "Bu öğrenci olarak giriş yap", verifyFirst: "Profilini doldurmak için önce kimliğini doğrula.", fixFields: "Lütfen işaretli alanları düzelt." }
 };
 const $ = id => document.getElementById(id);
 const state = { students: [], criterion: "LANGUAGE_EXCHANGE", lang: localGet("lang") || "en", translations: {} };
@@ -136,7 +256,7 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 async function api(path, opts) {
   const r = await fetch(path, opts);
   const body = await r.json();
-  if (!r.ok) throw Object.assign(new Error(body.message), { code: body.error });
+  if (!r.ok) throw Object.assign(new Error(body.message), { code: body.error, body });
   return body;
 }
 const post = (path, data) => api(path, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data) });
@@ -228,16 +348,178 @@ async function refreshSide() {
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => answer(b.dataset.r, false));
 }
 
-(async function init() {
+// ------------------------------------------------------------------ views (tabs)
+function showView(name) {
+  document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "view-" + name);
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  localSet("view", name);
+}
+async function loadStudents(selectId) {
   state.students = await api("/api/students");
   $("student").innerHTML = state.students.map(s => `<option value="${s.id}">${esc(s.name)} (${s.type === "LOCAL" ? "Local" : "Erasmus"}${s.profileComplete ? "" : ", incomplete"})</option>`).join("");
-  const saved = localGet("student");
-  if (saved && state.students.some(s => s.id === saved)) $("student").value = saved;
+  const wanted = selectId || localGet("student");
+  if (wanted && state.students.some(s => s.id === wanted)) $("student").value = wanted;
+  localSet("student", me());
+  fillFilters();
+  const uniq = f => [...new Set(state.students.flatMap(f))].sort();
+  $("r-departments").innerHTML = uniq(s => [s.department]).map(d => `<option value="${esc(d)}">`).join("");
+  $("r-languages").innerHTML = uniq(s => [...s.speaks, ...Object.keys(s.learns)]).map(l => `<option value="${esc(l)}">`).join("");
+}
+
+// ------------------------------------------------------------------ UC1 Register & Create Profile
+const reg = { token: null, mode: "new", editId: null, identity: null };
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
+function setMethod(m) {
+  $("method").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.m === m));
+  $("m-eduroam").hidden = m !== "eduroam";
+  $("m-code").hidden = m !== "code";
+  $("r-msg1").innerHTML = "";
+}
+function clearErrors() {
+  document.querySelectorAll("#view-register .field").forEach(f => { f.classList.remove("invalid"); const e = f.querySelector(".err"); if (e) e.textContent = ""; });
+}
+function showFieldErrors(fields, scope) {           // UC1-E5: highlight the fields, keep the data
+  Object.entries(fields || {}).forEach(([name, msg]) => {
+    const f = $(scope).querySelector(`.field[data-field="${name}"]`) || $("view-register").querySelector(`.field[data-field="${name}"]`);
+    if (f) { f.classList.add("invalid"); f.querySelector(".err").textContent = msg; }
+  });
+}
+const notice = (msg, extra = "", cls = "notice") => `<div class="${cls}">${esc(msg)}${extra}</div>`;
+
+function addLangRow(lang = "", level = "A2") {
+  const row = document.createElement("div");
+  row.className = "lrow";
+  row.innerHTML = `<input type="text" list="r-languages" value="${esc(lang)}" placeholder="turkish">
+    <select>${LEVELS.map(l => `<option ${l === level ? "selected" : ""}>${l}</option>`).join("")}</select>
+    <button type="button" class="ghost" title="Remove">×</button>`;
+  row.querySelector("button").onclick = () => row.remove();
+  $("r-learns").appendChild(row);
+}
+function updateTypeFields() {
+  const erasmus = document.querySelector('input[name="r-type"]:checked').value === "ERASMUS";
+  document.querySelectorAll(".erasmus-only").forEach(el => el.hidden = !erasmus);
+}
+function collectForm() {
+  const learns = [...$("r-learns").querySelectorAll(".lrow")]
+    .map(r => [r.querySelector("input").value.trim(), r.querySelector("select").value]).filter(([l]) => l).map(([l, lv]) => l + ":" + lv);
+  const type = document.querySelector('input[name="r-type"]:checked').value;
+  return {
+    type, department: $("r-department").value, hostUniversity: $("r-hostUniversity").value,
+    homeUniversity: type === "ERASMUS" ? $("r-homeUniversity").value : "", exchangePeriod: type === "ERASMUS" ? $("r-exchangePeriod").value : "",
+    speaks: $("r-speaks").value, learns: learns.join(","), hobbies: $("r-hobbies").value, sports: $("r-sports").value,
+    availability: [...document.querySelectorAll('input[name="r-av"]:checked')].map(c => c.value).join(","),
+    descriptionLanguage: $("r-descriptionLanguage").value, description: $("r-description").value, matchingEnabled: $("r-matching").checked
+  };
+}
+function fillForm(p) {
+  document.querySelectorAll('input[name="r-type"]').forEach(r => r.checked = r.value === (p.type || "ERASMUS"));
+  ["department", "hostUniversity", "homeUniversity", "exchangePeriod", "speaks", "hobbies", "sports", "description"].forEach(k => $("r-" + k).value = p[k] || "");
+  $("r-descriptionLanguage").value = p.descriptionLanguage || state.lang;
+  $("r-matching").checked = p.matchingEnabled !== false;
+  const av = (p.availability || "").split(",");
+  document.querySelectorAll('input[name="r-av"]').forEach(c => c.checked = av.includes(c.value));
+  $("r-learns").innerHTML = "";
+  (p.learns ? p.learns.split(",") : []).map(x => x.trim().split(":")).forEach(([l, lv]) => addLangRow(l, lv));
+  if (!$("r-learns").children.length) addLangRow();
+  updateTypeFields();
+}
+function renderIdentity() {
+  const id = reg.identity;
+  $("r-identity").innerHTML = !id ? notice(t("verifyFirst"), "", "notice") :
+    `<div class="identity">${reg.mode === "edit" ? t("editing") : "✓ " + t("verifiedAs")}: <b>${esc(id.name)}</b>${id.email ? " · " + esc(id.email) : ""}${id.institution ? " · " + esc(id.institution) : ""}</div>`;
+  $("r-form").disabled = !id;
+  document.querySelectorAll('input[name="r-type"]').forEach(r => r.disabled = reg.mode === "edit");   // the type cannot change
+  $("r-submit").textContent = reg.mode === "edit" ? t("saveProfile") : t("create");
+}
+function resetRegistration() {
+  Object.assign(reg, { token: null, mode: "new", editId: null, identity: null });
+  clearErrors();
+  ["r-username", "r-password", "r-code", "r-name", "r-email", "r-newpass"].forEach(i => $(i).value = "");
+  $("r-msg1").innerHTML = $("r-msg2").innerHTML = "";
+  fillForm({ descriptionLanguage: state.lang });
+  renderIdentity();
+}
+function identityError(e) {                           // messages for UC1-E1, E2, E3, E4
+  let extra = "";
+  if (e.code === "UC1-E1" && e.body.suggestInvitation) extra = ` <button class="ghost" id="r-go-code">${t("useCode")}</button>`;
+  if (e.code === "UC1-E2") extra = ` <button class="ghost" id="r-go-code">${t("useCode")}</button>`;
+  if (e.code === "UC1-E3") extra = ` <button class="ghost" id="r-login" data-id="${esc(e.body.studentId)}">${t("loginAs")}</button>`;
+  $("r-msg1").innerHTML = notice(e.message, extra);
+  const go = $("r-go-code"); if (go) go.onclick = () => setMethod("code");
+  const login = $("r-login"); if (login) login.onclick = () => loginAs(login.dataset.id);
+}
+async function verify(path, data) {                   // UC1-S4 / UC1-A1
+  clearErrors();
+  $("r-msg1").innerHTML = "";
+  try {
+    const r = await post(path, data);
+    Object.assign(reg, { token: r.token, mode: "new", editId: null, identity: r });
+    $("r-msg2").innerHTML = "";
+    renderIdentity();
+    $("r-department").focus();
+  } catch (e) {
+    if (e.code === "UC1-E5") showFieldErrors(e.body.fields, path.endsWith("eduroam") ? "m-eduroam" : "m-code");
+    else identityError(e);
+  }
+}
+async function submitProfile(draft) {                 // UC1-S5…S10, UC1-A2, FR-1.5
+  clearErrors();
+  $("r-msg2").innerHTML = "";
+  const data = { ...collectForm(), draft };
+  try {
+    const p = reg.mode === "edit" ? await post(`/api/register/profile/${reg.editId}`, data)
+                                  : await post("/api/register/complete", { ...data, token: reg.token });
+    await loadStudents(p.id);
+    if (p.profileComplete && !draft) {
+      toast(reg.mode === "edit" ? t("profileSaved") : t("registered"));
+      showView("match"); search(); refreshSide();    // UC1-S10: offer the first search
+    } else {
+      toast(t("draftSaved"));
+      $("r-msg2").innerHTML = notice(t("draftSaved"));
+    }
+    Object.assign(reg, { token: null, mode: "edit", editId: p.id, identity: { name: p.name, email: p.email, institution: "" } });
+    renderIdentity();
+  } catch (e) {
+    if (e.code === "UC1-E5") { showFieldErrors(e.body.fields, "r-form"); $("r-msg2").innerHTML = notice(t("fixFields")); }
+    else if (e.code === "DV-08") { resetRegistration(); $("r-msg1").innerHTML = notice(e.message); }
+    else if (e.code === "UC1-E3") { identityError(e); }
+    else $("r-msg2").innerHTML = notice(e.message);
+  }
+}
+async function editMine() {                           // FR-1.5: edit the profile of the logged-in student
+  clearErrors();
+  const p = await api(`/api/register/profile/${me()}`);
+  Object.assign(reg, { token: null, mode: "edit", editId: p.id, identity: { name: p.name, email: p.email, institution: "" } });
+  fillForm(p);
+  renderIdentity();
+  $("r-msg2").innerHTML = p.profileComplete ? "" : notice(t("draftSaved"));
+}
+async function loginAs(id) {                          // UC1-E3: go to the existing account
+  await loadStudents(id);
+  showView("match"); search(); refreshSide();
+}
+
+(async function init() {
   $("lang").value = state.lang;
-  fillFilters(); applyI18n();
-  $("student").onchange = () => { localSet("student", me()); search(); refreshSide(); };
-  $("lang").onchange = () => { state.lang = $("lang").value; localSet("lang", state.lang); applyI18n(); search(); refreshSide(); };
+  await loadStudents();
+  applyI18n();
+  resetRegistration();
+  $("student").onchange = () => { localSet("student", me()); search(); refreshSide(); if (reg.mode === "edit") editMine(); };
+  $("lang").onchange = () => { state.lang = $("lang").value; localSet("lang", state.lang); applyI18n(); renderIdentity(); search(); refreshSide(); };
   $("search").onclick = search;
+  document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => showView(b.dataset.view));
+  $("method").querySelectorAll("button").forEach(b => b.onclick = () => setMethod(b.dataset.m));
+  $("r-verify").onclick = () => verify("/api/register/eduroam", { username: $("r-username").value, password: $("r-password").value });
+  $("r-verify-code").onclick = () => verify("/api/register/invitation", { code: $("r-code").value, name: $("r-name").value, email: $("r-email").value, password: $("r-newpass").value });
+  $("r-password").onkeydown = e => { if (e.key === "Enter") $("r-verify").click(); };
+  $("r-addlang").onclick = () => addLangRow();
+  document.querySelectorAll('input[name="r-type"]').forEach(r => r.onchange = updateTypeFields);
+  $("r-submit").onclick = () => submitProfile(false);
+  $("r-draft").onclick = () => submitProfile(true);
+  $("r-edit").onclick = editMine;
+  $("r-reset").onclick = resetRegistration;
+  showView(localGet("view") === "register" ? "register" : "match");
   search(); refreshSide();
   setInterval(refreshSide, 5000);   // notifications appear within 5 s (NFR-P.3)
 })();

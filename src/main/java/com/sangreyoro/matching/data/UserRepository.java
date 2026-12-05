@@ -14,4 +14,7 @@ public interface UserRepository {
     Optional<Student> findById(String id);
 
     List<Student> findAll();
+
+    /** Inserts a new profile or replaces the profile with the same id (UC1-S9, FR-1.5). */
+    void save(Student student);
 }

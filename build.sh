@@ -4,7 +4,7 @@
 #   ./build.sh run    same, then start the web app on http://localhost:8080
 set -euo pipefail
 cd "$(dirname "$0")"
-TESTS="com.sangreyoro.matching.StrategyTest com.sangreyoro.matching.MatchingServiceTest com.sangreyoro.matching.PatternTest com.sangreyoro.matching.ApiTest"
+TESTS="com.sangreyoro.matching.StrategyTest com.sangreyoro.matching.MatchingServiceTest com.sangreyoro.matching.PatternTest com.sangreyoro.matching.ApiTest com.sangreyoro.matching.RegistrationTest com.sangreyoro.matching.RegistrationApiTest"
 
 rm -rf out && mkdir -p out/classes/data out/test-classes
 echo "== Compiling sources"

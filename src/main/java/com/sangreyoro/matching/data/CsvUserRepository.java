@@ -22,9 +22,10 @@ import java.util.Optional;
 import java.util.logging.Logger;
 
 /**
- * Read-only student repository backed by a semicolon-separated file (data/students.csv).
- * Profiles are written by UC1; in this UC2 prototype they are loaded once at start-up and kept in memory,
- * which gives O(1) look-ups by id.
+ * Student repository backed by a semicolon-separated file (data/students.csv).
+ * The demo profiles are loaded once at start-up and kept in memory, which gives O(1) look-ups by id.
+ * Profiles registered with UC1 are added with {@link #save} and kept in memory only (the file is never
+ * written, so the demo always starts from the same data).
  *
  * File format (one student per line, lists separated by commas):
  * id;name;type;department;nativeLanguages;learningLanguages(lang:level);hobbies;sports;availability;matchingEnabled;blockedIds;descriptionLanguage;description
@@ -36,7 +37,7 @@ public class CsvUserRepository implements UserRepository {
     private final Map<String, Student> students;
 
     private CsvUserRepository(Map<String, Student> students) {
-        this.students = Collections.unmodifiableMap(students);
+        this.students = Collections.synchronizedMap(new LinkedHashMap<>(students));
     }
 
     public static CsvUserRepository fromFile(Path file) {
@@ -120,6 +121,13 @@ public class CsvUserRepository implements UserRepository {
 
     @Override
     public List<Student> findAll() {
-        return List.copyOf(students.values());
+        synchronized (students) {       // iteration over a synchronized map must hold its lock
+            return List.copyOf(students.values());
+        }
+    }
+
+    @Override
+    public void save(Student student) {
+        students.put(student.id(), student);
     }
 }

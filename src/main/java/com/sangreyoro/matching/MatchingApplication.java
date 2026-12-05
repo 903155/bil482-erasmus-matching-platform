@@ -1,6 +1,10 @@
 package com.sangreyoro.matching;
 
 import com.sangreyoro.matching.business.MatchingService;
+import com.sangreyoro.matching.business.authentication.EduroamAdapter;
+import com.sangreyoro.matching.business.authentication.MockEduroamRadiusClient;
+import com.sangreyoro.matching.business.registration.StudentCreators;
+import com.sangreyoro.matching.business.registration.UserService;
 import com.sangreyoro.matching.business.notification.InAppNotificationObserver;
 import com.sangreyoro.matching.business.notification.MatchAuditLogObserver;
 import com.sangreyoro.matching.business.notification.MatchEventPublisher;
@@ -9,16 +13,21 @@ import com.sangreyoro.matching.business.translation.MockTranslationApiClient;
 import com.sangreyoro.matching.business.translation.ProfileDescriptionService;
 import com.sangreyoro.matching.business.translation.TranslationAdapter;
 import com.sangreyoro.matching.data.CsvUserRepository;
+import com.sangreyoro.matching.data.InMemoryAccountRepository;
+import com.sangreyoro.matching.data.InMemoryInvitationCodeRepository;
 import com.sangreyoro.matching.data.InMemoryMatchRepository;
 import com.sangreyoro.matching.data.InMemoryNotificationRepository;
 import com.sangreyoro.matching.data.UserRepository;
 import com.sangreyoro.matching.presentation.MatchController;
+import com.sangreyoro.matching.presentation.RegistrationController;
 import com.sangreyoro.matching.presentation.WebServer;
 import com.sangreyoro.matching.util.LoggingConfig;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.logging.Level;
 
 /**
@@ -56,8 +65,16 @@ public final class MatchingApplication {
         ProfileDescriptionService descriptions = new ProfileDescriptionService(users,
                 new TranslationAdapter(new MockTranslationApiClient()));
 
-        // Presentation Layer
-        WebServer server = new WebServer(port, new MatchController(matching, descriptions, users, notifications));
+        // UC1 – Business Layer: Adapter (mock eduroam behind AuthenticationProvider) + Factory Method (creators)
+        UserService userService = new UserService(users, new InMemoryAccountRepository(),
+                InMemoryInvitationCodeRepository.withDemoCodes(), new EduroamAdapter(new MockEduroamRadiusClient()),
+                StudentCreators.withDefaults(), clock);
+
+        // Presentation Layer: one API controller per use case
+        Map<String, com.sun.net.httpserver.HttpHandler> apis = new LinkedHashMap<>();
+        apis.put("/api/", new MatchController(matching, descriptions, users, notifications));   // UC2
+        apis.put("/api/register", new RegistrationController(userService, users));            // UC1
+        WebServer server = new WebServer(port, apis);
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
         server.start();
     }
