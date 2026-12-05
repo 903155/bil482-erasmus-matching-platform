@@ -4,7 +4,7 @@ rem   build.bat        compile + run tests + create out\matching-uc2.jar
 rem   build.bat run    same, then start the web app on http://localhost:8080
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
-set TESTS=com.sangreyoro.matching.StrategyTest com.sangreyoro.matching.MatchingServiceTest com.sangreyoro.matching.PatternTest com.sangreyoro.matching.ApiTest com.sangreyoro.matching.RegistrationTest com.sangreyoro.matching.RegistrationApiTest
+set TESTS=com.sangreyoro.matching.StrategyTest com.sangreyoro.matching.MatchingServiceTest com.sangreyoro.matching.PatternTest com.sangreyoro.matching.ApiTest com.sangreyoro.matching.RegistrationTest com.sangreyoro.matching.RegistrationApiTest com.sangreyoro.matching.EventTest com.sangreyoro.matching.EventApiTest
 if exist out rmdir /s /q out
 mkdir out\classes\data out\test-classes
 (for /r "src\main\java" %%f in (*.java) do (set "p=%%f" & echo "!p:\=/!")) > out\main-sources.txt

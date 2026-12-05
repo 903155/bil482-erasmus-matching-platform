@@ -77,8 +77,21 @@
   .form-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
   .hint { font-size: 12px; color: var(--muted); background: #f8f7fc; border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 12px; }
   fieldset { border: 0; padding: 0; margin: 0; }
+  main.evview { grid-template-columns: 320px 1fr 300px; }
+  .evview input[type=text], .evview input[type=number], .evview input[type=datetime-local], .evview textarea, .evview select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; }
+  .evview textarea { min-height: 60px; resize: vertical; }
+  .ev .meta { color: var(--muted); font-size: 12.5px; }
+  .ev .cap { text-align: right; min-width: 90px; font-size: 12px; color: var(--muted); }
+  .ev .cap b { font-size: 18px; color: var(--ink); }
+  .badge.CULTURAL { background: #fdeee6; color: #a3471d; } .badge.LANGUAGE { background: var(--accent-soft); color: var(--accent); }
+  .badge.SPORTS { background: var(--ok-soft); color: var(--ok); } .badge.SOCIAL { background: #e6f1fb; color: #1d5fa8; }
+  .badge.full { background: var(--warn-soft); color: var(--warn); }
+  .note.unread { border-color: var(--accent); background: var(--accent-soft); }
+  .side-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .side-head h2 { margin-bottom: 8px; }
+  .linkbtn { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 12px; padding: 0; }
   fieldset:disabled { opacity: .55; }
-  @media (max-width: 1000px) { main, main.regview { grid-template-columns: 1fr; } .grid2 { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) { main, main.regview, main.evview { grid-template-columns: 1fr; } .grid2 { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -90,6 +103,7 @@
   <nav class="tabs">
     <button data-view="register" data-i18n="tabRegister">Register / Profile</button>
     <button data-view="match" class="active" data-i18n="title">Find a Match</button>
+    <button data-view="events" data-i18n="tabEvents">Events</button>
   </nav>
   <div class="spacer"></div>
   <label class="inline"><span data-i18n="loggedAs">Logged in as</span>
@@ -122,7 +136,7 @@
   </section>
 
   <aside class="panel side">
-    <h2 data-i18n="notifications">Notifications</h2>
+    <div class="side-head"><h2 data-i18n="notifications">Notifications</h2><button class="linkbtn" data-markread data-i18n="markRead">Mark all as read</button></div>
     <div id="notes"></div>
     <h3 data-i18n="received">Requests received</h3>
     <div id="received"></div>
@@ -195,6 +209,39 @@
     </fieldset>
   </section>
 </main>
+
+<!-- UC3 Create/Join Event & Get Notified -->
+<main id="view-events" class="view evview" hidden>
+  <aside class="panel">
+    <h2 id="ev-formtitle" data-i18n="evCreate">Create an event</h2>
+    <div class="field" data-field="title"><label data-i18n="evTitle">Title</label><input type="text" id="ev-title" maxlength="80"><small class="err"></small></div>
+    <div class="grid2">
+      <div class="field" data-field="category"><label data-i18n="evCategory">Category</label>
+        <select id="ev-category"><option value="CULTURAL" data-i18n="catCULTURAL">Cultural</option><option value="LANGUAGE" data-i18n="catLANGUAGE">Language</option><option value="SPORTS" data-i18n="catSPORTS">Sports</option><option value="SOCIAL" data-i18n="catSOCIAL">Social</option></select><small class="err"></small></div>
+      <div class="field" data-field="capacity"><label data-i18n="evCapacity">Capacity</label><input type="number" id="ev-capacity" min="1" max="500" value="10"><small class="err"></small></div>
+    </div>
+    <div class="field" data-field="startsAt"><label data-i18n="evWhen">Date and time</label><input type="datetime-local" id="ev-startsAt"><small class="err"></small></div>
+    <div class="field" data-field="place"><label data-i18n="evPlace">Place</label><input type="text" id="ev-place"><small class="err"></small></div>
+    <div class="field" data-field="languages"><label data-i18n="evLanguages">Languages spoken</label><input type="text" id="ev-languages" list="r-languages" placeholder="turkish, english"><small class="err"></small></div>
+    <div class="field" data-field="description"><label data-i18n="evDescription">Description</label><textarea id="ev-description" maxlength="1000"></textarea><small class="err"></small></div>
+    <div id="ev-msg"></div>
+    <div class="form-actions"><button class="primary" id="ev-save" data-i18n="evSave">Create event</button><button class="ghost" id="ev-canceledit" hidden data-i18n="evCancelEdit">Cancel editing</button></div>
+    <h2 style="margin-top:18px" data-i18n="evFollowCats">Follow categories</h2>
+    <div class="checks" id="ev-cats"></div>
+  </aside>
+
+  <section class="panel">
+    <div class="results-head"><h2 data-i18n="evList">Upcoming events</h2>
+      <div style="display:flex;gap:6px"><select id="ev-fcat" style="width:auto"><option value="" data-i18n="evAll">All</option><option value="CULTURAL" data-i18n="catCULTURAL">Cultural</option><option value="LANGUAGE" data-i18n="catLANGUAGE">Language</option><option value="SPORTS" data-i18n="catSPORTS">Sports</option><option value="SOCIAL" data-i18n="catSOCIAL">Social</option></select>
+        <select id="ev-flang" style="width:auto"><option value="">–</option></select></div></div>
+    <div id="ev-list"></div>
+  </section>
+
+  <aside class="panel side">
+    <div class="side-head"><h2 data-i18n="notifications">Notifications</h2><button class="linkbtn" data-markread data-i18n="markRead">Mark all as read</button></div>
+    <div id="ev-notes"></div>
+  </aside>
+</main>
 <div id="toast"></div>
 
 <script>
@@ -213,7 +260,14 @@ const I18N = {
         hobbies: "Hobbies", sports: "Sports", mornings: "Mornings", weekdayEvenings: "Weekday evenings", weekends: "Weekends", descLang: "Description language",
         matchingOn: "Show my profile in matching", description: "Short description", create: "Create account", saveDraft: "Save draft", saveProfile: "Save profile",
         verifiedAs: "Verified", editing: "Editing the profile of", registered: "Welcome! Your account is ready.", draftSaved: "Draft saved – complete it later to be matched.",
-        profileSaved: "Profile saved", useCode: "Register with an invitation code", loginAs: "Log in as this student", verifyFirst: "Verify your identity first to fill in your profile.", fixFields: "Please correct the highlighted fields." },
+        profileSaved: "Profile saved", useCode: "Register with an invitation code", loginAs: "Log in as this student", verifyFirst: "Verify your identity first to fill in your profile.", fixFields: "Please correct the highlighted fields.", tabEvents: "Events", evCreate: "Create an event", evEdit: "Edit event", evTitle: "Title", evCategory: "Category", evWhen: "Date and time",
+        evPlace: "Place", evCapacity: "Capacity", evLanguages: "Languages spoken", evDescription: "Description", evSave: "Create event", evSaveEdit: "Save changes",
+        evCancelEdit: "Cancel editing", evFollowCats: "Follow categories", evList: "Upcoming events", evAll: "All categories", join: "Join", leave: "Leave",
+        follow: "Follow", unfollow: "Unfollow", evCancel: "Cancel event", confirm: "Confirm?", edit: "Edit", full: "Full", organiser: "Organiser",
+        evCreated: "Event created", evJoined: "You joined the event", evLeft: "You left the event", evFollowing: "You will be notified about this event",
+        evUnfollowed: "You will no longer be notified", evUpdated: "Event updated", evCancelled: "Event cancelled", markRead: "Mark all as read",
+        noEvents: "No upcoming events match these filters.", catCULTURAL: "Cultural", catLANGUAGE: "Language", catSPORTS: "Sports", catSOCIAL: "Social",
+        places: (n, c) => n + " / " + c, youOrganise: "You organise this event", youJoined: "You are going" },
   es: { title: "Buscar un match", loggedAs: "Sesión de", language: "Idioma", criterion: "Criterio de emparejamiento", filters: "Filtros",
         fLanguage: "Idioma", fType: "Tipo de estudiante", fTypeDefault: "Tipo opuesto (por defecto)", fDepartment: "Departamento", fAvailability: "Disponibilidad",
         search: "Buscar", results: "Estudiantes compatibles", notifications: "Notificaciones", received: "Solicitudes recibidas", sent: "Solicitudes enviadas",
@@ -228,7 +282,14 @@ const I18N = {
         hobbies: "Aficiones", sports: "Deportes", mornings: "Mañanas", weekdayEvenings: "Tardes entre semana", weekends: "Fines de semana", descLang: "Idioma de la descripción",
         matchingOn: "Mostrar mi perfil en el emparejamiento", description: "Descripción breve", create: "Crear cuenta", saveDraft: "Guardar borrador", saveProfile: "Guardar perfil",
         verifiedAs: "Verificado", editing: "Editando el perfil de", registered: "¡Bienvenido! Tu cuenta está lista.", draftSaved: "Borrador guardado: complétalo más tarde para poder emparejarte.",
-        profileSaved: "Perfil guardado", useCode: "Registrarme con código de invitación", loginAs: "Entrar como este estudiante", verifyFirst: "Primero verifica tu identidad para rellenar tu perfil.", fixFields: "Corrige los campos marcados." },
+        profileSaved: "Perfil guardado", useCode: "Registrarme con código de invitación", loginAs: "Entrar como este estudiante", verifyFirst: "Primero verifica tu identidad para rellenar tu perfil.", fixFields: "Corrige los campos marcados.", tabEvents: "Eventos", evCreate: "Crear un evento", evEdit: "Editar evento", evTitle: "Título", evCategory: "Categoría", evWhen: "Fecha y hora",
+        evPlace: "Lugar", evCapacity: "Plazas", evLanguages: "Idiomas que se hablarán", evDescription: "Descripción", evSave: "Crear evento", evSaveEdit: "Guardar cambios",
+        evCancelEdit: "Cancelar edición", evFollowCats: "Seguir categorías", evList: "Próximos eventos", evAll: "Todas las categorías", join: "Unirme", leave: "Salir",
+        follow: "Seguir", unfollow: "Dejar de seguir", evCancel: "Cancelar evento", confirm: "¿Seguro?", edit: "Editar", full: "Completo", organiser: "Organiza",
+        evCreated: "Evento creado", evJoined: "Te has unido al evento", evLeft: "Has salido del evento", evFollowing: "Te avisaremos de cambios en este evento",
+        evUnfollowed: "Ya no recibirás avisos", evUpdated: "Evento actualizado", evCancelled: "Evento cancelado", markRead: "Marcar todo como leído",
+        noEvents: "No hay próximos eventos con estos filtros.", catCULTURAL: "Cultural", catLANGUAGE: "Idiomas", catSPORTS: "Deporte", catSOCIAL: "Social",
+        places: (n, c) => n + " / " + c, youOrganise: "Organizas este evento", youJoined: "Vas a ir" },
   tr: { title: "Eşleşme Bul", loggedAs: "Oturum", language: "Dil", criterion: "Eşleşme ölçütü", filters: "Filtreler",
         fLanguage: "Dil", fType: "Öğrenci türü", fTypeDefault: "Karşı tür (varsayılan)", fDepartment: "Bölüm", fAvailability: "Uygunluk",
         search: "Eşleşme bul", results: "Uyumlu öğrenciler", notifications: "Bildirimler", received: "Gelen istekler", sent: "Gönderilen istekler",
@@ -243,7 +304,14 @@ const I18N = {
         hobbies: "Hobiler", sports: "Sporlar", mornings: "Sabahlar", weekdayEvenings: "Hafta içi akşamlar", weekends: "Hafta sonları", descLang: "Açıklama dili",
         matchingOn: "Profilimi eşleştirmede göster", description: "Kısa açıklama", create: "Hesap oluştur", saveDraft: "Taslak kaydet", saveProfile: "Profili kaydet",
         verifiedAs: "Doğrulandı", editing: "Düzenlenen profil", registered: "Hoş geldin! Hesabın hazır.", draftSaved: "Taslak kaydedildi – eşleşmek için daha sonra tamamla.",
-        profileSaved: "Profil kaydedildi", useCode: "Davet koduyla kayıt ol", loginAs: "Bu öğrenci olarak giriş yap", verifyFirst: "Profilini doldurmak için önce kimliğini doğrula.", fixFields: "Lütfen işaretli alanları düzelt." }
+        profileSaved: "Profil kaydedildi", useCode: "Davet koduyla kayıt ol", loginAs: "Bu öğrenci olarak giriş yap", verifyFirst: "Profilini doldurmak için önce kimliğini doğrula.", fixFields: "Lütfen işaretli alanları düzelt.", tabEvents: "Etkinlikler", evCreate: "Etkinlik oluştur", evEdit: "Etkinliği düzenle", evTitle: "Başlık", evCategory: "Kategori", evWhen: "Tarih ve saat",
+        evPlace: "Yer", evCapacity: "Kontenjan", evLanguages: "Konuşulacak diller", evDescription: "Açıklama", evSave: "Etkinlik oluştur", evSaveEdit: "Değişiklikleri kaydet",
+        evCancelEdit: "Düzenlemeyi bırak", evFollowCats: "Kategorileri takip et", evList: "Yaklaşan etkinlikler", evAll: "Tüm kategoriler", join: "Katıl", leave: "Ayrıl",
+        follow: "Takip et", unfollow: "Takibi bırak", evCancel: "Etkinliği iptal et", confirm: "Emin misin?", edit: "Düzenle", full: "Dolu", organiser: "Düzenleyen",
+        evCreated: "Etkinlik oluşturuldu", evJoined: "Etkinliğe katıldın", evLeft: "Etkinlikten ayrıldın", evFollowing: "Bu etkinlikle ilgili bildirim alacaksın",
+        evUnfollowed: "Artık bildirim almayacaksın", evUpdated: "Etkinlik güncellendi", evCancelled: "Etkinlik iptal edildi", markRead: "Tümünü okundu say",
+        noEvents: "Bu filtrelere uyan yaklaşan etkinlik yok.", catCULTURAL: "Kültür", catLANGUAGE: "Dil", catSPORTS: "Spor", catSOCIAL: "Sosyal",
+        places: (n, c) => n + " / " + c, youOrganise: "Bu etkinliği sen düzenliyorsun", youJoined: "Katılıyorsun" }
 };
 const $ = id => document.getElementById(id);
 const state = { students: [], criterion: "LANGUAGE_EXCHANGE", lang: localGet("lang") || "en", translations: {} };
@@ -337,7 +405,9 @@ async function answer(id, accept) {
 }
 async function refreshSide() {
   const [notes, reqs] = await Promise.all([api("/api/notifications?studentId=" + me()), api("/api/requests?studentId=" + me())]);
-  $("notes").innerHTML = notes.length ? notes.map(n => `<div class="note">${esc(n.message)}<div class="muted">${new Date(n.createdAt).toLocaleTimeString()}</div></div>`).join("") : `<div class="muted">${t("none")}</div>`;
+  const notesHtml = notes.length ? notes.map(n => `<div class="note ${n.read ? "" : "unread"}">${esc(n.message)}<div class="muted">${new Date(n.createdAt).toLocaleTimeString()}</div></div>`).join("") : `<div class="muted">${t("none")}</div>`;
+  $("notes").innerHTML = notesHtml;
+  $("ev-notes").innerHTML = notesHtml;               // UC3-S10: same panel in the Events view, unread highlighted
   const row = r => `<div class="req"><b>${esc(r.otherName)}</b> · ${t(r.criterion)} · ${r.score}
       <div class="status ${r.status}">${t(r.status)}${r.contact ? ` · ${t("contact")}: ${esc(r.contact)}` : ""}</div>
       ${r.direction === "RECEIVED" && r.status === "PENDING" ? `<div class="row"><button class="primary" data-a="${r.id}">${t("accept")}</button><button class="ghost" data-r="${r.id}">${t("reject")}</button></div>` : ""}</div>`;
@@ -500,13 +570,99 @@ async function loginAs(id) {                          // UC1-E3: go to the exist
   showView("match"); search(); refreshSide();
 }
 
+
+// ------------------------------------------------------------------ UC3 Create/Join Event & Get Notified
+const evState = { editId: null, confirmCancel: null };
+function evClearErrors() {
+  document.querySelectorAll("#view-events .field").forEach(f => { f.classList.remove("invalid"); f.querySelector(".err").textContent = ""; });
+  $("ev-msg").innerHTML = "";
+}
+function evForm() {
+  return { title: $("ev-title").value, category: $("ev-category").value, capacity: $("ev-capacity").value, startsAt: $("ev-startsAt").value,
+           place: $("ev-place").value, languages: $("ev-languages").value, description: $("ev-description").value };
+}
+function evResetForm() {
+  evState.editId = null;
+  evClearErrors();
+  ["title", "place", "languages", "description", "startsAt"].forEach(k => $("ev-" + k).value = "");
+  $("ev-capacity").value = 10;
+  $("ev-formtitle").textContent = t("evCreate");
+  $("ev-save").textContent = t("evSave");
+  $("ev-canceledit").hidden = true;
+}
+async function evSave() {                             // UC3-S1…S4 or UC3-S9 (edit)
+  evClearErrors();
+  try {
+    if (evState.editId) { await post(`/api/events/${evState.editId}/update`, { ...evForm(), studentId: me() }); toast(t("evUpdated")); }
+    else { await post("/api/events", { ...evForm(), organiserId: me() }); toast(t("evCreated")); }
+    evResetForm(); loadEvents(); refreshSide();
+  } catch (e) {
+    if (e.code === "UC3-E1") { Object.entries(e.body.fields || {}).forEach(([k, m]) => { const f = $("view-events").querySelector(`.field[data-field="${k}"]`); if (f) { f.classList.add("invalid"); f.querySelector(".err").textContent = m; } }); $("ev-msg").innerHTML = notice(t("fixFields")); }
+    else $("ev-msg").innerHTML = notice(e.message);
+  }
+}
+function evEdit(e) {
+  evClearErrors();
+  evState.editId = e.id;
+  $("ev-title").value = e.title; $("ev-category").value = e.category; $("ev-capacity").value = e.capacity; $("ev-startsAt").value = e.startsAt.slice(0, 16);
+  $("ev-place").value = e.place; $("ev-languages").value = e.languages.join(", "); $("ev-description").value = e.description;
+  $("ev-formtitle").textContent = t("evEdit");
+  $("ev-save").textContent = t("evSaveEdit");
+  $("ev-canceledit").hidden = false;
+  $("ev-title").focus();
+}
+function evCard(e) {
+  const when = new Date(e.startsAt).toLocaleString(state.lang, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  let actions = "";
+  if (e.isOrganiser) actions = `<button class="ghost" data-ev="edit" data-id="${e.id}">${t("edit")}</button>
+      <button class="ghost" data-ev="cancel" data-id="${e.id}">${evState.confirmCancel === e.id ? t("confirm") : t("evCancel")}</button>`;
+  else if (e.joined) actions = `<button class="ghost" data-ev="leave" data-id="${e.id}">${t("leave")}</button>`;
+  else actions = `<button class="primary" data-ev="join" data-id="${e.id}" ${e.full ? "disabled" : ""}>${t("join")}</button>`
+      + (e.following ? `<button class="ghost" data-ev="unfollow" data-id="${e.id}">${t("unfollow")}</button>` : `<button class="ghost" data-ev="follow" data-id="${e.id}">${t("follow")}</button>`);
+  const mine = e.isOrganiser ? `<span class="status CONFIRMED">${t("youOrganise")}</span>` : e.joined ? `<span class="status CONFIRMED">${t("youJoined")}</span>` : "";
+  return `<div class="card ev">
+    <div><span class="name">${esc(e.title)}</span><span class="badge ${e.category}">${t("cat" + e.category)}</span>${e.full ? `<span class="badge full">${t("full")}</span>` : ""}
+      <div class="meta">${esc(when)} · ${esc(e.place)} · ${esc(e.languages.map(cap).join(", "))}</div>
+      <div class="meta">${t("organiser")}: ${esc(e.organiserName)} ${mine}</div></div>
+    <div class="cap"><b>${t("places")(e.participantCount, e.capacity)}</b></div>
+    ${e.description ? `<div class="desc">${esc(e.description)}</div>` : ""}
+    <div class="actions">${actions}</div></div>`;
+}
+let evCache = [];
+async function loadEvents() {
+  try {
+    const q = new URLSearchParams({ studentId: me(), category: $("ev-fcat").value, language: $("ev-flang").value });
+    evCache = await api("/api/events?" + q);
+    $("ev-list").innerHTML = evCache.length ? evCache.map(evCard).join("") : `<div class="notice">${t("noEvents")}</div>`;
+    $("ev-list").querySelectorAll("[data-ev]").forEach(b => b.onclick = () => evAction(b.dataset.ev, b.dataset.id));
+    const followed = await api("/api/events/categories?studentId=" + me());
+    $("ev-cats").innerHTML = ["CULTURAL", "LANGUAGE", "SPORTS", "SOCIAL"].map(c =>
+      `<label><input type="checkbox" data-cat="${c}" ${followed.includes(c) ? "checked" : ""}> ${t("cat" + c)}</label>`).join("");
+    $("ev-cats").querySelectorAll("[data-cat]").forEach(cb => cb.onchange = () =>          // UC3-A2
+      post(`/api/events/categories/${cb.dataset.cat}/${cb.checked ? "follow" : "unfollow"}`, { studentId: me() }).catch(e => toast(e.message)));
+  } catch (e) { $("ev-list").innerHTML = notice(e.message); }
+}
+async function evAction(action, id) {                 // UC3-S6…S9, A1, E2
+  if (action === "edit") return evEdit(evCache.find(e => e.id === id));
+  if (action === "cancel" && evState.confirmCancel !== id) { evState.confirmCancel = id; return loadEvents(); }
+  evState.confirmCancel = null;
+  const msg = { join: "evJoined", leave: "evLeft", follow: "evFollowing", unfollow: "evUnfollowed", cancel: "evCancelled" }[action];
+  try { await post(`/api/events/${id}/${action}`, { studentId: me() }); toast(t(msg)); }
+  catch (e) { toast(e.message); }
+  loadEvents(); refreshSide();
+}
+async function markAllRead() {                        // UC3-S10
+  await post("/api/notifications/read", { studentId: me() });
+  refreshSide();
+}
+
 (async function init() {
   $("lang").value = state.lang;
   await loadStudents();
   applyI18n();
   resetRegistration();
-  $("student").onchange = () => { localSet("student", me()); search(); refreshSide(); if (reg.mode === "edit") editMine(); };
-  $("lang").onchange = () => { state.lang = $("lang").value; localSet("lang", state.lang); applyI18n(); renderIdentity(); search(); refreshSide(); };
+  $("student").onchange = () => { localSet("student", me()); search(); refreshSide(); loadEvents(); evResetForm(); if (reg.mode === "edit") editMine(); };
+  $("lang").onchange = () => { state.lang = $("lang").value; localSet("lang", state.lang); applyI18n(); renderIdentity(); search(); refreshSide(); loadEvents(); if (!evState.editId) evResetForm(); };
   $("search").onclick = search;
   document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => showView(b.dataset.view));
   $("method").querySelectorAll("button").forEach(b => b.onclick = () => setMethod(b.dataset.m));
@@ -519,7 +675,15 @@ async function loginAs(id) {                          // UC1-E3: go to the exist
   $("r-draft").onclick = () => submitProfile(true);
   $("r-edit").onclick = editMine;
   $("r-reset").onclick = resetRegistration;
-  showView(localGet("view") === "register" ? "register" : "match");
+  $("ev-save").onclick = evSave;
+  $("ev-canceledit").onclick = evResetForm;
+  $("ev-fcat").onchange = loadEvents;
+  $("ev-flang").onchange = loadEvents;
+  document.querySelectorAll("[data-markread]").forEach(b => b.onclick = markAllRead);
+  $("ev-flang").innerHTML = `<option value="">–</option>` + [...new Set(state.students.flatMap(s => [...s.speaks, ...Object.keys(s.learns)]))].sort().map(l => `<option value="${esc(l)}">${esc(cap(l))}</option>`).join("");
+  evResetForm(); loadEvents();
+  const v = localGet("view");
+  showView(["register", "events"].includes(v) ? v : "match");
   search(); refreshSide();
   setInterval(refreshSide, 5000);   // notifications appear within 5 s (NFR-P.3)
 })();

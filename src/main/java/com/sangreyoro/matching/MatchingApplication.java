@@ -2,6 +2,7 @@ package com.sangreyoro.matching;
 
 import com.sangreyoro.matching.business.MatchingService;
 import com.sangreyoro.matching.business.authentication.EduroamAdapter;
+import com.sangreyoro.matching.business.event.EventService;
 import com.sangreyoro.matching.business.authentication.MockEduroamRadiusClient;
 import com.sangreyoro.matching.business.registration.StudentCreators;
 import com.sangreyoro.matching.business.registration.UserService;
@@ -14,10 +15,12 @@ import com.sangreyoro.matching.business.translation.ProfileDescriptionService;
 import com.sangreyoro.matching.business.translation.TranslationAdapter;
 import com.sangreyoro.matching.data.CsvUserRepository;
 import com.sangreyoro.matching.data.InMemoryAccountRepository;
+import com.sangreyoro.matching.data.InMemoryEventRepository;
 import com.sangreyoro.matching.data.InMemoryInvitationCodeRepository;
 import com.sangreyoro.matching.data.InMemoryMatchRepository;
 import com.sangreyoro.matching.data.InMemoryNotificationRepository;
 import com.sangreyoro.matching.data.UserRepository;
+import com.sangreyoro.matching.presentation.EventController;
 import com.sangreyoro.matching.presentation.MatchController;
 import com.sangreyoro.matching.presentation.RegistrationController;
 import com.sangreyoro.matching.presentation.WebServer;
@@ -70,10 +73,15 @@ public final class MatchingApplication {
                 InMemoryInvitationCodeRepository.withDemoCodes(), new EduroamAdapter(new MockEduroamRadiusClient()),
                 StudentCreators.withDefaults(), clock);
 
+        // UC3 – Business Layer: Observer (EventService keeps one subject per event and per category)
+        EventService eventService = new EventService(InMemoryEventRepository.withDemoEvents(clock), users, matches,
+                notifications, clock);
+
         // Presentation Layer: one API controller per use case
         Map<String, com.sun.net.httpserver.HttpHandler> apis = new LinkedHashMap<>();
         apis.put("/api/", new MatchController(matching, descriptions, users, notifications));   // UC2
         apis.put("/api/register", new RegistrationController(userService, users));            // UC1
+        apis.put("/api/events", new EventController(eventService, users, clock));               // UC3
         WebServer server = new WebServer(port, apis);
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
         server.start();

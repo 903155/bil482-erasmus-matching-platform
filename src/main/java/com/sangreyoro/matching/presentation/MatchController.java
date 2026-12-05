@@ -80,6 +80,11 @@ public class MatchController implements HttpHandler {
                 String who = required(f, "studentId");
                 MatchRequest r = matching.respond(m.group(1), who, m.group(2).equals("accept"));
                 HttpExchangeHelper.json(ex, 200, Json.write(request(r, who)));
+            } else if (method.equals("POST") && path.equals("/api/notifications/read")) {   // UC3-S10: mark all as read
+                String id = required(HttpExchangeHelper.form(ex), "studentId");
+                matching.requireStudent(id);
+                notifications.findByStudent(id).forEach(Notification::markRead);
+                HttpExchangeHelper.json(ex, 200, Json.write(notifications(id)));
             } else if (method.equals("GET") && path.equals("/api/notifications")) {
                 HttpExchangeHelper.json(ex, 200, Json.write(notifications(required(HttpExchangeHelper.query(ex), "studentId"))));
             } else if (method.equals("GET") && (m = DESCRIPTION.matcher(path)).matches()) {
@@ -187,6 +192,7 @@ public class MatchController implements HttpHandler {
             o.put("id", n.id());
             o.put("message", n.message());
             o.put("requestId", n.requestId());
+            o.put("read", n.isRead());                       // UC3-S10: unread until opened
             o.put("createdAt", n.createdAt().toString());
             out.add(o);
         }

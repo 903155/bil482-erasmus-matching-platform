@@ -3,6 +3,7 @@ package com.sangreyoro.matching.data;
 import com.sangreyoro.matching.domain.Notification;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,7 +28,8 @@ public class InMemoryNotificationRepository implements NotificationRepository {
     @Override
     public List<Notification> findByStudent(String studentId) {
         List<Notification> list = new ArrayList<>(byStudent.getOrDefault(studentId, List.of()));
-        list.sort((a, b) -> b.createdAt().compareTo(a.createdAt()));
+        Collections.reverse(list);                                       // same time stamp → newest first
+        list.sort((a, b) -> b.createdAt().compareTo(a.createdAt()));     // stable sort keeps that order
         return list;
     }
 }
