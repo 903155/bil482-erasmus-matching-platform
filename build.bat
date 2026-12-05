@@ -2,13 +2,13 @@
 rem Build, test and package UC2 "Find a Match" on Windows – needs only a JDK 17+.
 rem   build.bat        compile + run tests + create out\matching-uc2.jar
 rem   build.bat run    same, then start the web app on http://localhost:8080
-setlocal
+setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 set TESTS=com.sangreyoro.matching.StrategyTest com.sangreyoro.matching.MatchingServiceTest com.sangreyoro.matching.PatternTest com.sangreyoro.matching.ApiTest
 if exist out rmdir /s /q out
 mkdir out\classes\data out\test-classes
-dir /s /b src\main\java\*.java > out\main-sources.txt
-dir /s /b src\test\java\*.java > out\test-sources.txt
+(for /r "src\main\java" %%f in (*.java) do (set "p=%%f" & echo "!p:\=/!")) > out\main-sources.txt
+(for /r "src\test\java" %%f in (*.java) do (set "p=%%f" & echo "!p:\=/!")) > out\test-sources.txt
 echo == Compiling sources
 javac --release 17 -encoding UTF-8 -Xlint:all -Werror -d out\classes @out\main-sources.txt || exit /b 1
 xcopy /e /q /y src\main\resources out\classes\ > nul
