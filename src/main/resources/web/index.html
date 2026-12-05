@@ -90,8 +90,19 @@
   .side-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .side-head h2 { margin-bottom: 8px; }
   .linkbtn { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 12px; padding: 0; }
+  .reportbtn { margin-left: auto; color: var(--muted); }
+  #rp-overlay { position: fixed; inset: 0; background: rgba(20, 18, 40, .35); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  #rp-overlay[hidden] { display: none; }
+  #rp-overlay .panel { width: 100%; max-width: 420px; }
+  #rp-overlay select, #rp-overlay textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  #rp-overlay textarea { min-height: 80px; }
+  main.modview { grid-template-columns: 1fr 320px; max-width: 1100px; }
+  .modview select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  .trail { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 12px; }
+  .quote { background: #f8f7fc; border-left: 3px solid var(--line); padding: 6px 10px; font-size: 12.5px; color: var(--ink); }
+  .status.OPEN, .status.PENDING { color: var(--warn); } .status.RESOLVED { color: var(--ok); } .status.DISMISSED { color: var(--muted); }
   fieldset:disabled { opacity: .55; }
-  @media (max-width: 1000px) { main, main.regview, main.evview { grid-template-columns: 1fr; } .grid2 { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) { main, main.regview, main.evview, main.modview { grid-template-columns: 1fr; } .grid2 { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -104,6 +115,7 @@
     <button data-view="register" data-i18n="tabRegister">Register / Profile</button>
     <button data-view="match" class="active" data-i18n="title">Find a Match</button>
     <button data-view="events" data-i18n="tabEvents">Events</button>
+    <button data-view="moderation" data-i18n="tabModeration">Moderation</button>
   </nav>
   <div class="spacer"></div>
   <label class="inline"><span data-i18n="loggedAs">Logged in as</span>
@@ -242,6 +254,29 @@
     <div id="ev-notes"></div>
   </aside>
 </main>
+
+<!-- UC4 Report Inappropriate Content -->
+<main id="view-moderation" class="view modview" hidden>
+  <section class="panel">
+    <div class="results-head"><h2 data-i18n="modQueue">Reports to review</h2>
+      <label class="inline"><span data-i18n="modStaff">Reviewing as</span> <select id="mod-staff"></select></label></div>
+    <div id="mod-queue"></div>
+  </section>
+  <aside class="panel side">
+    <h2 data-i18n="myReports">My reports</h2>
+    <div id="mod-mine"></div>
+  </aside>
+</main>
+<div id="rp-overlay" hidden>
+  <div class="panel">
+    <h2 id="rp-title">Report</h2>
+    <div class="field" data-field="reason" id="rp-reason-field"><label data-i18n="rpReason">Reason</label>
+      <select id="rp-reason"><option value="" data-i18n="rpChoose">Choose a reason</option><option value="SPAM" data-i18n="rSPAM">Spam</option><option value="HARASSMENT" data-i18n="rHARASSMENT">Harassment</option><option value="OFFENSIVE_LANGUAGE" data-i18n="rOFFENSIVE_LANGUAGE">Offensive language</option><option value="FAKE_PROFILE" data-i18n="rFAKE_PROFILE">Fake profile</option><option value="OTHER" data-i18n="rOTHER">Other</option></select><small class="err"></small></div>
+    <div class="field" data-field="comment"><label data-i18n="rpComment">Comment (optional)</label><textarea id="rp-comment" maxlength="500"></textarea><small class="err"></small></div>
+    <div id="rp-msg"></div>
+    <div class="form-actions"><button class="primary" id="rp-send" data-i18n="rpSend">Send report</button><button class="ghost" id="rp-cancel" data-i18n="rpCancel">Cancel</button></div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -267,7 +302,12 @@ const I18N = {
         evCreated: "Event created", evJoined: "You joined the event", evLeft: "You left the event", evFollowing: "You will be notified about this event",
         evUnfollowed: "You will no longer be notified", evUpdated: "Event updated", evCancelled: "Event cancelled", markRead: "Mark all as read",
         noEvents: "No upcoming events match these filters.", catCULTURAL: "Cultural", catLANGUAGE: "Language", catSPORTS: "Sports", catSOCIAL: "Social",
-        places: (n, c) => n + " / " + c, youOrganise: "You organise this event", youJoined: "You are going" },
+        places: (n, c) => n + " / " + c, youOrganise: "You organise this event", youJoined: "You are going" , tabModeration: "Moderation", report: "Report", rpReport: "Report", rpReason: "Reason", rpChoose: "Choose a reason", rpComment: "Comment (optional)",
+        rpSend: "Send report", rpCancel: "Cancel", rpSent: "Report sent. Thank you!", rSPAM: "Spam", rHARASSMENT: "Harassment", rOFFENSIVE_LANGUAGE: "Offensive language",
+        rFAKE_PROFILE: "Fake profile", rOTHER: "Other", modQueue: "Reports to review", modStaff: "Reviewing as", modEmpty: "No reports waiting.", myReports: "My reports",
+        stOPEN: "Under review", stPENDING: "Waiting for an administrator", stRESOLVED: "Resolved", stDISMISSED: "Dismissed", reporter: "Reporter", reported: "Reported user",
+        tPROFILE: "Profile", tEVENT: "Event", dDISMISS: "Dismiss", dHIDE_CONTENT: "Hide content", dWARN_USER: "Warn user", dESCALATE: "Escalate",
+        dDELETE_CONTENT: "Delete content", dSUSPEND_ACCOUNT: "Suspend account", dBAN_ACCOUNT: "Ban account", decided: "Decision saved" },
   es: { title: "Buscar un match", loggedAs: "Sesión de", language: "Idioma", criterion: "Criterio de emparejamiento", filters: "Filtros",
         fLanguage: "Idioma", fType: "Tipo de estudiante", fTypeDefault: "Tipo opuesto (por defecto)", fDepartment: "Departamento", fAvailability: "Disponibilidad",
         search: "Buscar", results: "Estudiantes compatibles", notifications: "Notificaciones", received: "Solicitudes recibidas", sent: "Solicitudes enviadas",
@@ -289,7 +329,12 @@ const I18N = {
         evCreated: "Evento creado", evJoined: "Te has unido al evento", evLeft: "Has salido del evento", evFollowing: "Te avisaremos de cambios en este evento",
         evUnfollowed: "Ya no recibirás avisos", evUpdated: "Evento actualizado", evCancelled: "Evento cancelado", markRead: "Marcar todo como leído",
         noEvents: "No hay próximos eventos con estos filtros.", catCULTURAL: "Cultural", catLANGUAGE: "Idiomas", catSPORTS: "Deporte", catSOCIAL: "Social",
-        places: (n, c) => n + " / " + c, youOrganise: "Organizas este evento", youJoined: "Vas a ir" },
+        places: (n, c) => n + " / " + c, youOrganise: "Organizas este evento", youJoined: "Vas a ir" , tabModeration: "Moderación", report: "Denunciar", rpReport: "Denunciar", rpReason: "Motivo", rpChoose: "Elige un motivo", rpComment: "Comentario (opcional)",
+        rpSend: "Enviar denuncia", rpCancel: "Cancelar", rpSent: "Denuncia enviada. ¡Gracias!", rSPAM: "Spam", rHARASSMENT: "Acoso", rOFFENSIVE_LANGUAGE: "Lenguaje ofensivo",
+        rFAKE_PROFILE: "Perfil falso", rOTHER: "Otro", modQueue: "Denuncias por revisar", modStaff: "Revisando como", modEmpty: "No hay denuncias pendientes.", myReports: "Mis denuncias",
+        stOPEN: "En revisión", stPENDING: "Pendiente de un administrador", stRESOLVED: "Resuelta", stDISMISSED: "Desestimada", reporter: "Denunciante", reported: "Usuario denunciado",
+        tPROFILE: "Perfil", tEVENT: "Evento", dDISMISS: "Desestimar", dHIDE_CONTENT: "Ocultar contenido", dWARN_USER: "Avisar al usuario", dESCALATE: "Escalar",
+        dDELETE_CONTENT: "Eliminar contenido", dSUSPEND_ACCOUNT: "Suspender cuenta", dBAN_ACCOUNT: "Bloquear cuenta", decided: "Decisión guardada" },
   tr: { title: "Eşleşme Bul", loggedAs: "Oturum", language: "Dil", criterion: "Eşleşme ölçütü", filters: "Filtreler",
         fLanguage: "Dil", fType: "Öğrenci türü", fTypeDefault: "Karşı tür (varsayılan)", fDepartment: "Bölüm", fAvailability: "Uygunluk",
         search: "Eşleşme bul", results: "Uyumlu öğrenciler", notifications: "Bildirimler", received: "Gelen istekler", sent: "Gönderilen istekler",
@@ -311,7 +356,12 @@ const I18N = {
         evCreated: "Etkinlik oluşturuldu", evJoined: "Etkinliğe katıldın", evLeft: "Etkinlikten ayrıldın", evFollowing: "Bu etkinlikle ilgili bildirim alacaksın",
         evUnfollowed: "Artık bildirim almayacaksın", evUpdated: "Etkinlik güncellendi", evCancelled: "Etkinlik iptal edildi", markRead: "Tümünü okundu say",
         noEvents: "Bu filtrelere uyan yaklaşan etkinlik yok.", catCULTURAL: "Kültür", catLANGUAGE: "Dil", catSPORTS: "Spor", catSOCIAL: "Sosyal",
-        places: (n, c) => n + " / " + c, youOrganise: "Bu etkinliği sen düzenliyorsun", youJoined: "Katılıyorsun" }
+        places: (n, c) => n + " / " + c, youOrganise: "Bu etkinliği sen düzenliyorsun", youJoined: "Katılıyorsun" , tabModeration: "Moderasyon", report: "Şikâyet et", rpReport: "Şikâyet et", rpReason: "Sebep", rpChoose: "Bir sebep seç", rpComment: "Yorum (isteğe bağlı)",
+        rpSend: "Şikâyeti gönder", rpCancel: "Vazgeç", rpSent: "Şikâyet gönderildi. Teşekkürler!", rSPAM: "Spam", rHARASSMENT: "Taciz", rOFFENSIVE_LANGUAGE: "Saldırgan dil",
+        rFAKE_PROFILE: "Sahte profil", rOTHER: "Diğer", modQueue: "İncelenecek şikâyetler", modStaff: "İnceleyen", modEmpty: "Bekleyen şikâyet yok.", myReports: "Şikâyetlerim",
+        stOPEN: "İnceleniyor", stPENDING: "Yönetici bekleniyor", stRESOLVED: "Çözüldü", stDISMISSED: "Reddedildi", reporter: "Şikâyet eden", reported: "Şikâyet edilen",
+        tPROFILE: "Profil", tEVENT: "Etkinlik", dDISMISS: "Reddet", dHIDE_CONTENT: "İçeriği gizle", dWARN_USER: "Kullanıcıyı uyar", dESCALATE: "Yöneticiye ilet",
+        dDELETE_CONTENT: "İçeriği sil", dSUSPEND_ACCOUNT: "Hesabı askıya al", dBAN_ACCOUNT: "Hesabı engelle", decided: "Karar kaydedildi" }
 };
 const $ = id => document.getElementById(id);
 const state = { students: [], criterion: "LANGUAGE_EXCHANGE", lang: localGet("lang") || "en", translations: {} };
@@ -358,6 +408,7 @@ async function search() {
     $("results").innerHTML = r.message ? `<div class="notice">${esc(r.message)}</div>` : r.candidates.map(card).join("");
     $("results").querySelectorAll("[data-send]").forEach(b => b.onclick = () => sendRequest(b.dataset.send));
     $("results").querySelectorAll("[data-tr]").forEach(b => b.onclick = () => translate(b.dataset.tr, b));
+    bindReportButtons($("results"));
   } catch (e) {
     $("count").textContent = "";
     $("results").innerHTML = `<div class="notice">${esc(e.message)} <span class="muted">(${esc(e.code)})</span></div>`;
@@ -375,6 +426,7 @@ function card(c) {
     <div class="actions">
       <button class="primary" data-send="${c.id}" ${c.requestStatus === "PENDING" ? "disabled" : ""}>${c.requestStatus === "PENDING" ? t("pending") : t("send")}</button>
       ${c.description && c.descriptionLanguage !== state.lang && !state.translations[c.id + state.lang] ? `<button class="ghost" data-tr="${c.id}">${t("translate")}</button>` : ""}
+      <button class="linkbtn reportbtn" data-report="PROFILE" data-id="${c.id}" data-title="${esc(c.name)}">${t("report")}</button>
     </div></div>`;
 }
 async function sendRequest(candidateId) {
@@ -423,6 +475,8 @@ function showView(name) {
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "view-" + name);
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
   localSet("view", name);
+  if (name === "moderation" && typeof loadQueue === "function" && staffList.length) { loadQueue(); loadMyReports(); }
+  if (name === "events" && typeof loadEvents === "function") loadEvents();
 }
 async function loadStudents(selectId) {
   state.students = await api("/api/students");
@@ -626,7 +680,7 @@ function evCard(e) {
       <div class="meta">${t("organiser")}: ${esc(e.organiserName)} ${mine}</div></div>
     <div class="cap"><b>${t("places")(e.participantCount, e.capacity)}</b></div>
     ${e.description ? `<div class="desc">${esc(e.description)}</div>` : ""}
-    <div class="actions">${actions}</div></div>`;
+    <div class="actions">${actions}${e.isOrganiser ? "" : `<button class="linkbtn reportbtn" data-report="EVENT" data-id="${e.id}" data-title="${esc(e.title)}">${t("report")}</button>`}</div></div>`;
 }
 let evCache = [];
 async function loadEvents() {
@@ -635,6 +689,7 @@ async function loadEvents() {
     evCache = await api("/api/events?" + q);
     $("ev-list").innerHTML = evCache.length ? evCache.map(evCard).join("") : `<div class="notice">${t("noEvents")}</div>`;
     $("ev-list").querySelectorAll("[data-ev]").forEach(b => b.onclick = () => evAction(b.dataset.ev, b.dataset.id));
+    bindReportButtons($("ev-list"));
     const followed = await api("/api/events/categories?studentId=" + me());
     $("ev-cats").innerHTML = ["CULTURAL", "LANGUAGE", "SPORTS", "SOCIAL"].map(c =>
       `<label><input type="checkbox" data-cat="${c}" ${followed.includes(c) ? "checked" : ""}> ${t("cat" + c)}</label>`).join("");
@@ -656,13 +711,68 @@ async function markAllRead() {                        // UC3-S10
   refreshSide();
 }
 
+// ------------------------------------------------------------------ UC4 Report Inappropriate Content
+const rp = { type: null, id: null };
+function bindReportButtons(root) {                    // the button is never shown on own content (UC4-E2)
+  root.querySelectorAll("[data-report]").forEach(b => b.onclick = () => openReport(b.dataset.report, b.dataset.id, b.dataset.title));
+}
+function openReport(type, id, title) {                // UC4-S1
+  Object.assign(rp, { type, id });
+  $("rp-title").textContent = t("rpReport") + ": " + title;
+  $("rp-reason").value = ""; $("rp-comment").value = ""; $("rp-msg").innerHTML = "";
+  document.querySelectorAll("#rp-overlay .field").forEach(f => { f.classList.remove("invalid"); f.querySelector(".err").textContent = ""; });
+  $("rp-overlay").hidden = false;
+  $("rp-reason").focus();
+}
+function closeReport() { $("rp-overlay").hidden = true; }   // UC4-A1: nothing is stored
+async function sendReport() {                         // UC4-S2…S4
+  try {
+    await post("/api/reports", { reporterId: me(), targetType: rp.type, targetId: rp.id, reason: $("rp-reason").value, comment: $("rp-comment").value });
+    closeReport(); toast(t("rpSent")); loadMyReports(); refreshSide(); search(); loadEvents();
+  } catch (e) {
+    if (e.code === "UC4-E3") Object.entries(e.body.fields || {}).forEach(([k, m]) => { const f = $("rp-overlay").querySelector(`.field[data-field="${k}"]`); if (f) { f.classList.add("invalid"); f.querySelector(".err").textContent = m; } });
+    else $("rp-msg").innerHTML = notice(e.message);
+  }
+}
+let staffList = [];
+async function loadStaff() {
+  staffList = await api("/api/reports/staff");
+  $("mod-staff").innerHTML = staffList.map(s => `<option value="${s.id}">${esc(s.name)} (${s.role === "ADMIN" ? "Admin" : "Moderator"})</option>`).join("");
+}
+const DECISIONS = { MODERATOR: ["DISMISS", "HIDE_CONTENT", "WARN_USER", "ESCALATE"], ADMIN: ["DISMISS", "HIDE_CONTENT", "DELETE_CONTENT", "SUSPEND_ACCOUNT", "BAN_ACCOUNT"] };
+async function loadQueue() {                          // UC4-S5, S6
+  const staff = staffList.find(s => s.id === $("mod-staff").value);
+  if (!staff) return;
+  const list = await api("/api/reports/queue?staffId=" + staff.id);
+  $("mod-queue").innerHTML = list.length ? list.map(r => `<div class="card">
+      <div><span class="name">${esc(r.targetTitle)}</span><span class="badge">${t("t" + r.targetType)}</span><span class="badge full">${t("r" + r.reason)}</span>
+        <div class="meta muted">${t("reporter")}: ${esc(r.reporterName)} · ${t("reported")}: ${esc(r.reportedUserName)} · ${new Date(r.createdAt).toLocaleString(state.lang)}</div></div>
+      <div class="status ${r.status}">${t("st" + r.status)}</div>
+      ${r.comment ? `<div class="desc">“${esc(r.comment)}”</div>` : ""}
+      <div class="quote" style="grid-column:1/-1">${esc(r.content)}</div>
+      <ul class="trail" style="grid-column:1/-1">${r.trail.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
+      <div class="actions">${DECISIONS[staff.role].map(d => `<button class="${d === "DISMISS" ? "ghost" : "primary"}" data-decide="${d}" data-id="${r.id}">${t("d" + d)}</button>`).join("")}</div>
+    </div>`).join("") : `<div class="muted">${t("modEmpty")}</div>`;
+  $("mod-queue").querySelectorAll("[data-decide]").forEach(b => b.onclick = () => decide(b.dataset.id, b.dataset.decide));
+}
+async function decide(id, decision) {                 // UC4-S5…S7
+  try { await post(`/api/reports/${id}/decide`, { staffId: $("mod-staff").value, decision }); toast(t("decided")); }
+  catch (e) { toast(e.message); }
+  loadQueue(); loadMyReports(); refreshSide(); search(); loadEvents();
+}
+async function loadMyReports() {                      // UC4-S8 outcome for the reporter
+  const list = await api("/api/reports/mine?studentId=" + me());
+  $("mod-mine").innerHTML = list.length ? list.map(r => `<div class="req"><b>${esc(r.targetTitle)}</b> · ${t("t" + r.targetType)} · ${t("r" + r.reason)}
+      <div class="status ${r.status}">${t("st" + r.status)}${r.decision ? " · " + t("d" + r.decision) : ""}</div></div>`).join("") : `<div class="muted">${t("none")}</div>`;
+}
+
 (async function init() {
   $("lang").value = state.lang;
   await loadStudents();
   applyI18n();
   resetRegistration();
-  $("student").onchange = () => { localSet("student", me()); search(); refreshSide(); loadEvents(); evResetForm(); if (reg.mode === "edit") editMine(); };
-  $("lang").onchange = () => { state.lang = $("lang").value; localSet("lang", state.lang); applyI18n(); renderIdentity(); search(); refreshSide(); loadEvents(); if (!evState.editId) evResetForm(); };
+  $("student").onchange = () => { localSet("student", me()); search(); refreshSide(); loadEvents(); evResetForm(); loadMyReports(); if (reg.mode === "edit") editMine(); };
+  $("lang").onchange = () => { state.lang = $("lang").value; localSet("lang", state.lang); applyI18n(); renderIdentity(); search(); refreshSide(); loadEvents(); if (!evState.editId) evResetForm(); loadQueue(); loadMyReports(); };
   $("search").onclick = search;
   document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => showView(b.dataset.view));
   $("method").querySelectorAll("button").forEach(b => b.onclick = () => setMethod(b.dataset.m));
@@ -680,10 +790,15 @@ async function markAllRead() {                        // UC3-S10
   $("ev-fcat").onchange = loadEvents;
   $("ev-flang").onchange = loadEvents;
   document.querySelectorAll("[data-markread]").forEach(b => b.onclick = markAllRead);
+  $("rp-send").onclick = sendReport;
+  $("rp-cancel").onclick = closeReport;
+  $("rp-overlay").onclick = e => { if (e.target.id === "rp-overlay") closeReport(); };
+  $("mod-staff").onchange = loadQueue;
+  await loadStaff(); loadQueue(); loadMyReports();
   $("ev-flang").innerHTML = `<option value="">–</option>` + [...new Set(state.students.flatMap(s => [...s.speaks, ...Object.keys(s.learns)]))].sort().map(l => `<option value="${esc(l)}">${esc(cap(l))}</option>`).join("");
   evResetForm(); loadEvents();
   const v = localGet("view");
-  showView(["register", "events"].includes(v) ? v : "match");
+  showView(["register", "events", "moderation"].includes(v) ? v : "match");
   search(); refreshSide();
   setInterval(refreshSide, 5000);   // notifications appear within 5 s (NFR-P.3)
 })();

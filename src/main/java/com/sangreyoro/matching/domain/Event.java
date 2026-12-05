@@ -44,6 +44,7 @@ public final class Event {
     }
 
     public void cancel() { status = EventStatus.CANCELLED; }
+    public void hide() { status = EventStatus.HIDDEN; }
     public boolean addParticipant(String studentId) { return participants.add(studentId); }
     public boolean removeParticipant(String studentId) { return participants.remove(studentId); }
 

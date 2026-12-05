@@ -49,6 +49,16 @@ public final class Student {
         return !(hobbies.isEmpty() && sports.isEmpty()) && !learningLanguages.isEmpty() && !nativeLanguages.isEmpty();
     }
 
+    /** Copy with matching switched on or off (used by moderation in UC4 to hide a profile). */
+    public Student withMatchingEnabled(boolean enabled) {
+        Builder b = builder(id, name, type).department(department).description(descriptionLanguage, description)
+                .speaks(nativeLanguages.toArray(String[]::new)).hobbies(hobbies.toArray(String[]::new))
+                .sports(sports.toArray(String[]::new)).availableOn(availability.toArray(String[]::new))
+                .blocks(blockedIds.toArray(String[]::new)).matchingEnabled(enabled);
+        learningLanguages.forEach(b::learns);
+        return b.build();
+    }
+
     public boolean hasBlocked(Student other) {
         return blockedIds.contains(other.id);
     }

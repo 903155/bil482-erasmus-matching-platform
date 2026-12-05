@@ -273,6 +273,7 @@ public final class EventService {
 
     private void requireOpen(Event e) {
         if (e.status() == EventStatus.CANCELLED) throw new EventNotJoinableException(e.title(), "has been cancelled");
+        if (e.status() == EventStatus.HIDDEN) throw new EventNotJoinableException(e.title(), "is no longer available");
         if (e.hasStarted(clock.instant())) throw new EventNotJoinableException(e.title(), "has already started");
     }
 
